@@ -126,11 +126,11 @@ describe('ElevenLabsProvider', function () {
     });
 
     describe('request error handling', function () {
-        it('throws RuntimeException on curl error', function () {
+        it('throws a RuntimeException when the request gets no answer', function () {
             $provider = new RealRequestElevenLabsProvider('test-key');
 
             expect(fn () => $provider->callRequest('http://0.0.0.0:1/', ['text' => 'test']))
-                ->toThrow(\RuntimeException::class, 'ElevenLabs API request failed:');
+                ->toThrow(\RuntimeException::class, 'The request to provider "elevenlabs" failed:');
         });
 
         it('throws AuthenticationException on HTTP 401 error', function () {
