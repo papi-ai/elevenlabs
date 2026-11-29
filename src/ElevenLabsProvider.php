@@ -19,6 +19,7 @@ use PapiAI\Core\Contracts\TextToSpeechProviderInterface;
 use PapiAI\Core\Exception\AuthenticationException;
 use PapiAI\Core\Exception\ProviderException;
 use PapiAI\Core\Exception\RateLimitException;
+use PapiAI\Core\Http\Timeouts;
 use RuntimeException;
 
 /**
@@ -51,11 +52,13 @@ class ElevenLabsProvider implements TextToSpeechProviderInterface
      * @param string $apiKey       ElevenLabs API key for authentication
      * @param string $defaultVoice Default voice name or ID (defaults to 'Rachel')
      * @param string $defaultModel Default TTS model (defaults to 'eleven_multilingual_v2')
+     * @param Timeouts $timeouts How long to wait on the network
      */
     public function __construct(
         private readonly string $apiKey,
         private readonly string $defaultVoice = 'Rachel',
         private readonly string $defaultModel = 'eleven_multilingual_v2',
+        private readonly Timeouts $timeouts = new Timeouts(),
     ) {
     }
 
@@ -139,8 +142,10 @@ class ElevenLabsProvider implements TextToSpeechProviderInterface
                 'xi-api-key: ' . $this->apiKey,
             ],
         ]);
+        $this->timeouts->applyTo($ch);
 
         $response = curl_exec($ch);
+        $this->timeouts->throwIfTimedOut($ch, $this->getName());
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
 

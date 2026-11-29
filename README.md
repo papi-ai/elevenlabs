@@ -43,6 +43,21 @@ $audio = $provider->synthesize('Hello!', [
 - Custom voice ID support
 - Multilingual model support
 
+## Timeouts
+
+A call is given up on after 10 seconds without a connection, or 600 seconds in all, and the
+provider then throws `PapiAI\Core\Exception\TimeoutException`, a `ProviderException`.
+
+```php
+use PapiAI\Core\Http\Timeouts;
+use PapiAI\ElevenLabs\ElevenLabsProvider;
+
+$provider = new ElevenLabsProvider(
+    apiKey: $apiKey,
+    timeouts: new Timeouts(connect: 5, total: 120, idle: 60),
+);
+```
+
 ## License
 
 MIT
