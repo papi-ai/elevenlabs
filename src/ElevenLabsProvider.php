@@ -16,9 +16,13 @@ namespace PapiAI\ElevenLabs;
 
 use PapiAI\Core\AudioResponse;
 use PapiAI\Core\Contracts\TextToSpeechProviderInterface;
+use PapiAI\Core\Contracts\TransportInterface;
 use PapiAI\Core\Exception\AuthenticationException;
 use PapiAI\Core\Exception\ProviderException;
 use PapiAI\Core\Exception\RateLimitException;
+use PapiAI\Core\Http\CurlTransport;
+use PapiAI\Core\Http\HttpRequest;
+use PapiAI\Core\Http\ProviderTransport;
 use PapiAI\Core\Http\Timeouts;
 use RuntimeException;
 
@@ -48,18 +52,23 @@ class ElevenLabsProvider implements TextToSpeechProviderInterface
         'Sam' => 'yoZ06aMxZJJ28mfd3POQ',
     ];
 
+    private readonly ProviderTransport $http;
+
     /**
      * @param string $apiKey       ElevenLabs API key for authentication
      * @param string $defaultVoice Default voice name or ID (defaults to 'Rachel')
      * @param string $defaultModel Default TTS model (defaults to 'eleven_multilingual_v2')
      * @param Timeouts $timeouts How long to wait on the network
+     * @param TransportInterface|null $transport What carries the requests; a CurlTransport with those timeouts unless given
      */
     public function __construct(
         private readonly string $apiKey,
         private readonly string $defaultVoice = 'Rachel',
         private readonly string $defaultModel = 'eleven_multilingual_v2',
         private readonly Timeouts $timeouts = new Timeouts(),
+        ?TransportInterface $transport = null,
     ) {
+        $this->http = new ProviderTransport($this->getName(), $transport ?? new CurlTransport($timeouts));
     }
 
     /**
@@ -124,38 +133,21 @@ class ElevenLabsProvider implements TextToSpeechProviderInterface
      *
      * @return string The raw response body
      *
-     * @throws RuntimeException        If the cURL request fails or returns no response
+     * @throws RuntimeException        When the request gets no answer
      * @throws AuthenticationException If the API key is invalid (HTTP 401)
      * @throws RateLimitException      If the rate limit is exceeded (HTTP 429)
      * @throws ProviderException       If the API returns any other error
      */
     protected function request(string $url, array $payload): string
     {
-        $ch = curl_init($url);
-
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode($payload),
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-                'xi-api-key: ' . $this->apiKey,
-            ],
-        ]);
-        $this->timeouts->applyTo($ch);
-
-        $response = curl_exec($ch);
-        $this->timeouts->throwIfTimedOut($ch, $this->getName());
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-
-        if ($error !== '') {
-            throw new RuntimeException("ElevenLabs API request failed: {$error}");
-        }
-
-        if (!is_string($response)) {
-            throw new RuntimeException('ElevenLabs API request failed: no response received');
-        }
+        $answer = $this->http->send(new HttpRequest(
+            'POST',
+            $url,
+            ['Content-Type: application/json', 'xi-api-key: ' . $this->apiKey],
+            (string) json_encode($payload),
+        ));
+        $response = $answer->body;
+        $httpCode = $answer->status;
 
         if ($httpCode >= 400) {
             $data = json_decode($response, true);

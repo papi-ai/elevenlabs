@@ -58,6 +58,10 @@ $provider = new ElevenLabsProvider(
 );
 ```
 
+The requests themselves go through core's `TransportInterface`. Pass `transport:` to the constructor
+to stand in for the network in a test; see
+[The Transport](https://github.com/papi-ai/papi-core#the-transport) in papi-core.
+
 ## License
 
 MIT
