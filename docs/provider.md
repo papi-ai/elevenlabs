@@ -75,4 +75,4 @@ to stand in for the network in a test; see
 
 - PHP 8.2+
 - `ext-curl`
-- `papi-ai/papi-core` ^0.14
+- `papi-ai/papi-core`, which Composer installs alongside
