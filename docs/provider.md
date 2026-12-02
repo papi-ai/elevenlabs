@@ -73,6 +73,6 @@ to stand in for the network in a test; see
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.3+
 - `ext-curl`
 - `papi-ai/papi-core`, which Composer installs alongside
